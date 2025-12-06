@@ -1,0 +1,124 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  storeName     String
+  shopifyDomain String?  @unique
+  accessToken   String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  customers     Customer[]
+  orders        Order[]
+  products      Product[]
+  customEvents  CustomEvent[]
+
+  @@map("tenants")
+}
+
+model Customer {
+  id              String   @id @default(uuid())
+  tenantId        String
+  shopifyId       String
+  email           String?
+  firstName       String?
+  lastName        String?
+  totalSpent      Float    @default(0)
+  ordersCount     Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orders          Order[]
+
+  @@unique([tenantId, shopifyId])
+  @@index([tenantId])
+  @@map("customers")
+}
+
+model Product {
+  id              String   @id @default(uuid())
+  tenantId        String
+  shopifyId       String
+  title           String
+  vendor          String?
+  productType     String?
+  price           Float?
+  inventoryQty    Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderItems      OrderItem[]
+
+  @@unique([tenantId, shopifyId])
+  @@index([tenantId])
+  @@map("products")
+}
+
+model Order {
+  id              String   @id @default(uuid())
+  tenantId        String
+  shopifyId       String
+  customerId      String?
+  orderNumber     String?
+  totalPrice      Float
+  subtotalPrice   Float?
+  totalTax        Float?
+  financialStatus String?
+  fulfillmentStatus String?
+  orderDate       DateTime
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer        Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items           OrderItem[]
+
+  @@unique([tenantId, shopifyId])
+  @@index([tenantId])
+  @@index([orderDate])
+  @@map("orders")
+}
+
+model OrderItem {
+  id              String   @id @default(uuid())
+  orderId         String
+  productId       String?
+  quantity        Int
+  price           Float
+  title           String
+
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product         Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@map("order_items")
+}
+
+model CustomEvent {
+  id              String   @id @default(uuid())
+  tenantId        String
+  eventType       String   // cart_abandoned, checkout_started, etc.
+  customerId      String?
+  customerEmail   String?
+  metadata        Json?
+  eventDate       DateTime
+  createdAt       DateTime @default(now())
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([eventType])
+  @@map("custom_events")
+}
