@@ -325,14 +325,6 @@ For production, use a managed MySQL service:
 4. **No Multi-currency Support**: All amounts in default currency
 5. **Basic Filtering**: Limited advanced filtering options
 
-## 📝 License
-
-This project is created for the Xeno FDE Internship Assignment 2025.
-
-## 👨‍💻 Developer
-
-Developed as part of the Xeno FDE Internship application process.
-
----
 
 **Note**: This is a demonstration project showcasing multi-tenant SaaS architecture, API integrations, and data analytics capabilities.
+
